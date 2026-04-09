@@ -1,0 +1,21 @@
+HISTORY AND EVOLUTION OF COMPUTING
+
+The history of computing spans centuries, from early mechanical calculators to modern quantum computers. Understanding this evolution provides context for current computational capabilities.
+
+MECHANICAL AND ELECTROMECHANICAL COMPUTING
+
+Blaise Pascal's Pascaline, invented in 1642, performed arithmetic operations mechanically. Charles Babbage designed the Analytical Engine in the 1800s, considered the first general-purpose computer design, featuring memory and programmable instruction sequences.
+
+During the 20th century, electromechanical relays replaced mechanical components, increasing processing speed dramatically. The Mark I, completed in 1944, used approximately 3,000 electrical relays.
+
+ELECTRONIC COMPUTING ERA
+
+The ENIAC (Electronic Numerical Integrator and Computer), operational in 1946, contained 18,000 vacuum tubes and consumed 150 kilowatts of power. This marked the beginning of the first generation of computer systems.
+
+Second-generation computers (1955-1964) replaced vacuum tubes with transistors, dramatically reducing size and heat output. The third generation (1964-1971) introduced integrated circuits, enabling more complex systems. Fourth-generation computers (1971-present) feature microprocessors enabling personal computing.
+
+MODERN AND FUTURE COMPUTING
+
+The microprocessor revolution beginning with Intel's 4004 in 1971 enabled the personal computer era. Moore's Law predicted exponential growth in transistor density, though this trend is slowing as physical limits approached.
+
+Quantum computing represents a paradigm shift using quantum bits (qubits) exploiting superposition and entanglement. Neuromorphic computing mimics brain architecture for efficient processing. Edge computing distributes computation to devices rather than centralizing in data centers.

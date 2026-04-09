@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Results</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>📊 Document Analysis Results</h1>
+            <button class="btn btn-secondary" onclick="location.href='/'">← Back to Upload</button>
+        </header>
+
+        <!-- Main Results Container -->
+        <main id="results-main">
+            <!-- Summary Metrics -->
+            <section class="results-section">
+                <h2>Summary Metrics</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-number">{{ results.document_count }}</div>
+                        <div class="metric-label">Documents Analyzed</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-number">{{ results.plagiarism_flags }}</div>
+                        <div class="metric-label">Plagiarism Flags</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-number">{{ "%.2f"|format(results.top_match_score) }}</div>
+                        <div class="metric-label">Top Match Score</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interpretation & Findings -->
+            <section class="results-section interpretation-section">
+                <h2>📝 Analysis Interpretation</h2>
+                <div class="interpretation-box">
+                    <div class="summary-box">
+                        <h3>Executive Summary</h3>
+                        <p>{{ results.interpretations.summary }}</p>
+                    </div>
+                    <div class="findings-box">
+                        <h3>Detailed Findings</h3>
+                        <p>{{ results.interpretations.findings }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Confidence Scoring -->
+            <section class="results-section">
+                <h2>🎯 Confidence Scoring — Relevance to Query Document</h2>
+                <div class="confidence-table">
+                    {% for doc in results.confidence_scoring %}
+                    <div class="confidence-row">
+                        <div class="confidence-col-name">{{ doc.document }}</div>
+                        <div class="confidence-col-bar">
+                            <div 
+                                class="confidence-bar" 
+                                style="width: {{ doc.score * 100 }}%; background-color: {{ doc.color }};
+                                {% if doc.color == 'purple' %}
+                                    background: linear-gradient(90deg, #8B5CF6, #A78BFA);
+                                {% elif doc.color == 'amber' %}
+                                    background: linear-gradient(90deg, #F59E0B, #FBBF24);
+                                {% else %}
+                                    background: linear-gradient(90deg, #6B7280, #9CA3AF);
+                                {% endif %}
+                                "
+                            ></div>
+                        </div>
+                        <div class="confidence-col-score">{{ "%.2f"|format(doc.score) }}</div>
+                        <div class="confidence-col-badge">
+                            <span class="badge badge-{{ doc.color }}">{{ doc.label }}</span>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Plagiarism Detection -->
+            {% if results.plagiarism_details %}
+            <section class="results-section plagiarism-section">
+                <h2>🚨 Plagiarism Screening — Paragraph-Level Matches</h2>
+                <p class="threshold-used">Similarity Threshold: <strong>{{ "%.2f"|format(results.plagiarism_threshold) }}</strong> ({{ results.plagiarism_threshold | string }})</p>
+                {% for flag in results.plagiarism_details %}
+                <div class="plagiarism-item">
+                    <div class="plagiarism-header">
+                        <span class="severity-dot" style="background-color: {% if flag.severity == 'High' %}#DC2626{% else %}#F59E0B{% endif %};"></span>
+                        <strong>{{ flag.doc_a }} (para {{ flag.para_a }}) ↔ {{ flag.doc_b }} (para {{ flag.para_b }})</strong>
+                        <span class="similarity-score">{{ "%.0f"|format(flag.similarity * 100) }}% match</span>
+                    </div>
+                    <p class="plagiarism-note">{{ flag.severity }} severity — Possible paraphrase or copied passage. Review recommended.</p>
+                </div>
+                {% endfor %}
+            </section>
+            {% else %}
+            <section class="results-section plagiarism-section">
+                <h2>🚨 Plagiarism Screening</h2>
+                <p class="threshold-used">Similarity Threshold: <strong>{{ "%.2f"|format(results.plagiarism_threshold) }}</strong></p>
+                <p style="color: #10B981; font-weight: 500;">✓ No plagiarism flags detected. Content integrity appears sound.</p>
+            </section>
+            {% endif %}
+
+            <!-- 2D Topic Map -->
+            <section class="results-section">
+                <h2>📍 Topic Grouping — 2D PCA Projection</h2>
+                <div id="projection-plot" class="projection-container"></div>
+            </section>
+
+            <!-- Keyword Recommender -->
+            <section class="results-section">
+                <h2>🔑 Keyword Recommender — Top Terms and Linked Documents</h2>
+                
+                <!-- Top Corpus Keywords -->
+                <div class="keywords-subsection">
+                    <h3>Top Keywords in Query Document</h3>
+                    <div class="keyword-list">
+                        {% for keyword in results.top_corpus_keywords %}
+                        <span class="keyword-badge">{{ keyword }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Keywords Per Document -->
+                <div class="keywords-subsection">
+                    <h3>Documents Sharing the Most Keywords</h3>
+                    {% for doc_name, keywords in results.keywords.items() %}
+                    <div class="keyword-doc-group">
+                <h4>{{ doc_name }} <span style="font-size: 0.85em; color: #6B7280; font-weight: normal;">• {{ results.word_counts[doc_name] }} words</span></h4>
+                        <div class="keyword-scores">
+                            {% for kw in keywords[:6] %}
+                            <div class="keyword-item">
+                                <span class="keyword-term">{{ kw.term }}</span>
+                                <span class="keyword-score" style="width: {{ kw.score * 100 }}%;"></span>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Back Button -->
+            <div class="button-group" style="margin-top: 40px;">
+                <button class="btn btn-primary" onclick="location.href='/'">← Analyze New Documents</button>
+                <button class="btn btn-secondary" onclick="downloadResults()">⬇️ Download Results as JSON</button>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Document Analysis Engine v1.0 | Analysis complete</p>
+        </footer>
+    </div>
+
+    <script>
+        // Plotly 2D projection
+        const projectionData = {{ results.projection_2d | tojson }};
+        
+        if (projectionData && projectionData.length > 0) {
+            const trace = {
+                x: projectionData.map(d => d.x),
+                y: projectionData.map(d => d.y),
+                mode: 'markers+text',
+                type: 'scatter',
+                text: projectionData.map(d => d.name),
+                textposition: 'top center',
+                textfont: {
+                    size: 10,
+                    color: '#374151'
+                },
+                marker: {
+                    size: 15,
+                    color: projectionData.map((_, i) => i < 3 ? '#8B5CF6' : '#10B981'),
+                    opacity: 0.8,
+                    line: {
+                        color: 'white',
+                        width: 2
+                    }
+                },
+                hovertemplate: '<b>%{text}</b><br>PC1: %{x:.2f}<br>PC2: %{y:.2f}<extra></extra>'
+            };
+
+            const layout = {
+                title: {
+                    text: 'PCA 2D Projection — Document Clusters',
+                    font: { size: 16, color: '#1F2937', family: 'Segoe UI, sans-serif' }
+                },
+                xaxis: {
+                    title: 'PC1 (Primary Component)',
+                    showgrid: true,
+                    gridcolor: '#E5E7EB',
+                    zeroline: false
+                },
+                yaxis: {
+                    title: 'PC2 (Secondary Component)',
+                    showgrid: true,
+                    gridcolor: '#E5E7EB',
+                    zeroline: false
+                },
+                hovermode: 'closest',
+                plot_bgcolor: '#F9FAFB',
+                paper_bgcolor: 'white',
+                margin: { l: 60, r: 60, t: 60, b: 60 },
+                font: { family: 'Segoe UI, sans-serif', color: '#374151' }
+            };
+
+            Plotly.newPlot('projection-plot', [trace], layout, { responsive: true });
+        }
+
+        // Download results as JSON
+        function downloadResults() {
+            const results = {{ results | tojson }};
+            const dataStr = JSON.stringify(results, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'analysis_results.json';
+            link.click();
+        }
+    </script>
+    
+    <style>
+        .projection-container {
+            background: white;
+            border: 1px solid #E5E7EB;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            height: 500px;
+        }
+    </style>
+</body>
+</html>

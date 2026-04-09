@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Analysis Engine</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <svg viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M9 12h6m-6 4h6M9 8h6m-9-4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z"/>
+                    </svg>
+                    <span>DocAnalyze</span>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <button class="nav-btn active" onclick="scrollToUpload(event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2v16m-7-7l7 7 7-7"/>
+                    </svg>
+                    <span>Upload</span>
+                </button>
+                <button class="nav-btn" onclick="scrollToResults(event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12h18M3 6h18M3 18h18"/>
+                    </svg>
+                    <span>Results</span>
+                </button>
+                <button class="nav-btn" onclick="scrollToFeatures(event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                    </svg>
+                    <span>Features</span>
+                </button>
+                <button class="nav-btn" onclick="scrollToSample(event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    <span>Sample</span>
+                </button>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <div class="top-bar">
+                <h1>Document Analysis Engine</h1>
+                <div class="user-profile">Welcome</div>
+            </div>
+
+            <!-- Error Container -->
+            <div id="error-container" class="error-container" style="display: none;"></div>
+
+            <!-- Upload Section -->
+            <section id="upload-section" class="section">
+                <div class="section-header">
+                    <h2>Upload Documents</h2>
+                    <p>Upload documents one at a time for analysis</p>
+                </div>
+
+                <!-- Drop Zone -->
+                <div class="card drop-zone-card">
+                    <div id="drop-zone" class="drop-zone">
+                        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2v16m-7-7l7 7 7-7"/>
+                        </svg>
+                        <p class="drop-text">Click or drag files here</p>
+                        <p class="drop-subtext">.txt, .pdf, .docx</p>
+                        <input type="file" id="file-input" accept=".txt,.pdf,.docx" style="display: none;">
+                    </div>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="stats-row">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9 12h6m-6 4h6M9 8h6m-9-4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z"/>
+                            </svg>
+                        </div>
+                        <div class="stat-content">
+                            <p class="stat-label">FILES UPLOADED</p>
+                            <p class="stat-value" id="file-count">0</p>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div class="stat-content">
+                            <p class="stat-label">STATUS</p>
+                            <p class="stat-value" id="status-text">Ready</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Uploaded Files -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Uploaded Files</h3>
+                    </div>
+                    <div id="file-list" class="file-list"></div>
+                    <div id="empty-state" class="empty-state">
+                        <p>No files uploaded yet</p>
+                    </div>
+                </div>
+
+                <!-- Threshold Section -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Plagiarism Detection Threshold</h3>
+                        <p class="card-description">Adjust similarity threshold (0.0 = different, 1.0 = identical)</p>
+                    </div>
+                    <div class="threshold-control">
+                        <div class="threshold-labels">
+                            <span>0.70 (Sensitive)</span>
+                            <span id="threshold-value">0.85</span>
+                            <span>0.99 (Strict)</span>
+                        </div>
+                        <input type="range" id="plagiarism-threshold" class="threshold-slider" 
+                               min="0.70" max="0.99" step="0.01" value="0.85">
+                        <div class="threshold-info">
+                            <span class="severity-guide">High: 0.85-0.94</span>
+                            <span class="severity-guide critical">Critical: 0.95+</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="button-group">
+                    <button id="upload-btn" class="btn btn-primary" disabled>
+                        <span id="btn-text">Analyze (0 files)</span>
+                        <span id="btn-spinner" class="spinner" style="display: none;"></span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Features Section -->
+            <section id="features-section" class="section" style="display: none;">
+                <div class="section-header">
+                    <h2>System Features</h2>
+                    <p>Comprehensive document analysis capabilities</p>
+                </div>
+
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                        </div>
+                        <h3>Confidence Scoring</h3>
+                        <p>Tiered similarity labels for document relevance</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 9v2m0 4v2m0 4v2M6.34 7.34a9 9 0 1112.73 12.73M6.34 7.34l1.41-1.41m8.98 8.98l1.41 1.41M6.34 16.66l1.41 1.41m8.98-8.98l1.41-1.41"/>
+                            </svg>
+                        </div>
+                        <h3>Plagiarism Detection</h3>
+                        <p>Paragraph-level comparison with severity scoring</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M7 12a5 5 0 1110 0A5 5 0 017 12zm5-9a9 9 0 100 18 9 9 0 000-18z"/>
+                            </svg>
+                        </div>
+                        <h3>2D Topic Mapping</h3>
+                        <p>Interactive PCA visualization of document clusters</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </div>
+                        <h3>Keyword Recommender</h3>
+                        <p>Top TF-IDF terms extraction per document</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <h3>Interpretation Engine</h3>
+                        <p>Natural language findings and recommendations</p>
+                    </div>
+
+                    <div class="feature-card">
+                        <div class="feature-icon" style="background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M9 12h6m-6 4h6M9 8h6m-9-4h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2z"/>
+                            </svg>
+                        </div>
+                        <h3>Multiple Formats</h3>
+                        <p>.txt, .pdf, .docx with automatic extraction</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Results Section -->
+            <section id="results-section" class="section" style="display: none;">
+                <div id="results-container"></div>
+            </section>
+
+            <!-- Sample Analysis Section -->
+            <section id="sample-section" class="section" style="display: none;">
+                <div class="section-header">
+                    <h2>Sample Analysis</h2>
+                    <p>Try the document analysis engine with pre-loaded sample documents</p>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Sample Documents</h3>
+                        <p class="card-description">This sample includes AI articles, research papers, and cooking recipes to demonstrate the analysis capabilities</p>
+                    </div>
+                    <div style="padding: 20px 0;">
+                        <p style="color: var(--text-secondary); margin-bottom: 20px;">Click the button below to load and analyze sample documents:</p>
+                        <button id="load-sample-btn" class="btn btn-primary" onclick="loadSampleAnalysis()">
+                            <span>Load Sample Analysis</span>
+                            <span id="sample-spinner" class="spinner" style="display: none;"></span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Footer -->
+            <footer class="footer">
+                <p>Document Analysis Engine v1.0 | Powered by TF-IDF, PCA, and ML</p>
+            </footer>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
